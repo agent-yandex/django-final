@@ -1,0 +1,61 @@
+{% extends 'core/base.html' %}
+
+{% block title %}Заказы - ООО «ВелосипедДрайв»{% endblock %}
+{% block h1 %}Заказы{% endblock %}
+
+{% block content %}
+<div style="display: flex; gap: 10px; margin-bottom: 20px;">
+    <a href="{% url 'product_list' %}" class="btn-secondary">← К товарам</a>
+    {% if user.role.name == "Администратор" %}
+    <a href="{% url 'order_create' %}" class="btn">+ Добавить заказ</a>
+    {% endif %}
+</div>
+
+{% if orders %}
+<table class="orders-table">
+    <thead>
+        <tr>
+            <th>№</th>
+            <th>Клиент</th>
+            <th>Статус</th>
+            <th>Дата заказа</th>
+            <th>Дата доставки</th>
+            <th>Пункт выдачи</th>
+            <th>Код</th>
+            <th>Позиций</th>
+            {% if user.role.name == "Администратор" %}
+            <th>Действия</th>
+            {% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for order in orders %}
+        <tr {% if user.role.name == 'Администратор' %}onclick="window.location='{% url 'order_edit' order.id %}'" style="cursor: pointer;"{% endif %}>
+            <td>{{ order.id }}</td>
+            <td>{{ order.client_name|default:"—" }}</td>
+            <td>{{ order.status }}</td>
+            <td>{{ order.order_date|date:"d.m.Y" }}</td>
+            <td>{{ order.delivery_date|date:"d.m.Y" }}</td>
+            <td>{{ order.pickup_point.address|truncatechars:40 }}</td>
+            <td>{{ order.pickup_code }}</td>
+            <td>{{ order.items.count }}</td>
+            {% if user.role.name == "Администратор" %}
+            <td>
+                <a href="{% url 'order_edit' order.id %}">Редактировать</a>
+                &nbsp;|&nbsp;
+                <form method="post" action="{% url 'order_delete' order.id %}" style="display: inline;"
+                      onclick="event.stopPropagation()"
+                      onsubmit="return confirm('Удалить заказ №{{ order.id }}?\nВсе позиции заказа будут удалены.')">
+                    {% csrf_token %}
+                    <button type="submit" style="color: red; background: none; border: none; cursor: pointer; font-family: inherit; font-size: inherit; padding: 0;">Удалить</button>
+                </form>
+            </td>
+            {% endif %}
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+{% else %}
+<p>Заказов пока нет.</p>
+{% endif %}
+{% endblock %}
